@@ -1,0 +1,103 @@
+import os.   % Necessario para o comando shell (limpar tela)
+import util. % Utilitarios gerais
+
+main =>
+    % 1. Configuracoes iniciais
+    Tamanho = 61,           % Tamanho da linha (impar fica bom para centralizar)
+    Geracoes = 30,          % Numero de iteracoes de vida
+    CharVivo = '#',         % Caracter para vida
+    CharMorto = '.',        % Caracter para morte
+    DelayMs = 150,          % Tempo em milissegundos entre geracoes
+
+    % 2. Criacao dos dois vetores (arrays em Picat sao indexados de 1 a N)
+    EstadoAtual = new_array(Tamanho),
+    ProxEstado  = new_array(Tamanho),
+
+    % Inicializa todo o vetor atual como morto (0)
+    foreach(I in 1..Tamanho)
+        EstadoAtual[I] := 0
+    end,
+
+    % Define a "semente" inicial no meio da linha como vivo (1)
+    Meio = (Tamanho // 2) + 1,
+    EstadoAtual[Meio] := 1,
+
+    % 3. Limpa a tela do terminal antes de comecar
+    limpar_tela(),
+
+    % 4. Loop principal das geracoes
+    foreach(G in 1..Geracoes)
+        % Imprime a geracao atual
+        imprimir_linha(EstadoAtual, Tamanho, CharVivo, CharMorto),
+
+        % Calcula a proxima geracao gravando no segundo vetor
+        calcular_proxima_geracao(EstadoAtual, ProxEstado, Tamanho),
+
+        % Copia o ProxEstado para o EstadoAtual para o proximo ciclo
+        foreach(I in 1..Tamanho)
+            EstadoAtual[I] := ProxEstado[I]
+        end,
+
+        % Pausa entre uma geracao e a proxima
+        dormir(DelayMs)
+    end.
+
+% ---------------------------------------------------------
+% Predicados Auxiliares
+% ---------------------------------------------------------
+
+% Calcula o estado de cada celula usando vizinhanca (Esquerda, Centro, Direita)
+calcular_proxima_geracao(Atual, Prox, Tam) =>
+    foreach(I in 1..Tam)
+        % Tratamento de borda (celulas fora do limite sao consideradas 0 / mortas)
+        Esq = f_cond_E(I, _, Atual),
+        Cen = Atual[I],
+        Dir = f_cond_D(I, Tam, Atual),
+
+        % Aplica a regra e guarda no vetor de transicao
+        Prox[I] := regra_30(Esq, Cen, Dir)
+    end.
+
+f_cond_E(I,_, Atual) = R =>
+    if (I == 1) then
+        R = 0
+    else
+        R = Atual[I-1].
+
+f_cond_D(I, Tam, Atual) = R =>
+    if (I == Tam) then
+        R = 0
+    else
+        R = Atual[I+1].
+
+% Exemplo: Regra 30 de Wolfram usando pattern matching puro
+regra_30(1, 1, 1) = 0.
+regra_30(1, 1, 0) = 0.
+regra_30(1, 0, 1) = 0.
+regra_30(1, 0, 0) = 1.
+regra_30(0, 1, 1) = 1.
+regra_30(0, 1, 0) = 1.
+regra_30(0, 0, 1) = 1.
+regra_30(0, 0, 0) = 0.
+
+% Imprime o vetor trocando 1 e 0 pelos caracteres definidos
+imprimir_linha(Vetor, Tam, Vivo, Morto) =>
+    foreach(I in 1..Tam)
+        if Vetor[I] == 1 then
+            print(Vivo)
+        else
+            print(Morto)
+        end
+    end,
+    nl. % Nova linha ao final do vetor
+
+% Limpa o console (detecta Linux/Mac vs Windows)
+limpar_tela() =>
+    % Se estiver no Windows, troque "clear" por "cls"
+    _ = command("clear").
+
+% Pausa a execucao
+dormir(Ms) =>
+    % O comando sleep no Linux/Mac aceita segundos decimais (ex: 0.15)
+    Segundos = Ms / 1000.0,
+    _ = command("sleep " ++ to_string(Segundos)).

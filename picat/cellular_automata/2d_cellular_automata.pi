@@ -1,0 +1,104 @@
+import os.   % comando shell (limpar tela)
+import util.
+
+main =>
+    % 1. Configuracoes iniciais
+    Linhas   = 20,
+    Colunas  = 40,
+    Geracoes = 60,
+    CharVivo = '#',
+    CharMorto = '.',
+    DelayMs  = 120,
+
+    % 2. Duas matrizes (indices de 1 a N)
+    Atual = new_array(Linhas, Colunas),
+    Prox  = new_array(Linhas, Colunas),
+
+    foreach(I in 1..Linhas, J in 1..Colunas)
+        Atual[I,J] := 0
+    end,
+
+    % Semente: um "glider" (planador)
+    %semear_glider(Atual),
+    %semear_aleatorio(A, L, C, Percent)
+    semear_aleatorio(Atual, Linhas, Colunas, 8),
+
+    % 3. Loop principal
+    foreach(G in 1..Geracoes)
+        limpar_tela(),
+        printf("Geracao %d\n", G),
+        imprimir_grade(Atual, Linhas, Colunas, CharVivo, CharMorto),
+
+        calcular_proxima_geracao(Atual, Prox, Linhas, Colunas),
+
+        foreach(I in 1..Linhas, J in 1..Colunas)
+            Atual[I,J] := Prox[I,J]
+        end,
+
+        dormir(DelayMs)
+    end.
+
+% ---------------------------------------------------------
+% Sementes
+% ---------------------------------------------------------
+semear_aleatorio(A, L, C, Percent) =>
+    foreach(I in 1..L, J in 1..C)
+        if (random() mod 100) < Percent then A[I,J] := 1 else A[I,J] := 0 end
+    end.
+
+semear_glider(A) =>
+    A[1,2] := 1,
+    A[2,3] := 1,
+    A[3,1] := 1,
+    A[3,2] := 1,
+    A[3,3] := 1.
+
+% ---------------------------------------------------------
+% Proxima geracao
+% ---------------------------------------------------------
+calcular_proxima_geracao(Atual, Prox, L, C) =>
+    foreach(I in 1..L, J in 1..C)
+        N = contar_vizinhos(Atual, I, J, L, C),
+        Prox[I,J] := regra_conway(Atual[I,J], N)
+    end.
+
+% Soma os 8 vizinhos (ortogonais + diagonais), excluindo a propria celula
+contar_vizinhos(A, I, J, L, C) = S =>
+    S = sum([valor(A, I+DI, J+DJ, L, C) : DI in -1..1, DJ in -1..1, (DI != 0 ; DJ != 0)]).
+
+% Fora da grade conta como morta (mesmo tratamento de borda do 1D)
+valor(A, I, J, L, C) = R =>
+    if (I < 1 ; I > L ; J < 1 ; J > C) then
+        R = 0
+    else
+        R = A[I,J]
+    end.
+
+% Regra de Conway por pattern matching: regra_conway(Estado, NVizinhosVivos)
+regra_conway(1, 2) = 1.   % sobrevive
+regra_conway(1, 3) = 1.   % sobrevive
+regra_conway(1, _) = 0.   % morre (solidao ou superpopulacao)
+regra_conway(0, 3) = 1.   % nasce
+regra_conway(0, _) = 0.
+
+% ---------------------------------------------------------
+% Saida
+% ---------------------------------------------------------
+imprimir_grade(A, L, C, Vivo, Morto) =>
+    foreach(I in 1..L)
+        foreach(J in 1..C)
+            if A[I,J] == 1 then
+                print(Vivo)
+            else
+                print(Morto)
+            end
+        end,
+        nl
+    end.
+
+limpar_tela() =>
+    _ = command("clear").
+
+dormir(Ms) =>
+    Segundos = Ms / 1000.0,
+    _ = command("sleep " ++ to_string(Segundos)).
