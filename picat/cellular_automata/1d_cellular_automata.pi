@@ -2,6 +2,7 @@ import os.   % Necessario para o comando shell (limpar tela)
 import util. % Utilitarios gerais
 
 main =>
+    
     % 1. Configuracoes iniciais
     Tamanho = 61,           % Tamanho da linha (impar fica bom para centralizar)
     Geracoes = 30,          % Numero de iteracoes de vida
